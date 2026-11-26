@@ -1,0 +1,52 @@
+[project]
+name = "purchase-intention"
+version = "0.1.0"
+description = "Pipeline de ML para prever a propensão de compra de sessões de e-commerce (Tech Challenge Fase 2 - FIAP MLET)."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+authors = [{ name = "Henrique Baptista Vigano", email = "henrique.vigano08@gmail.com" }]
+dependencies = [
+    "scikit-learn (>=1.9.1,<2.0.0)",
+    "pandas (>=3.1.1,<4.0.0)",
+    "mlflow (>=3.18.0,<4.0.0)",
+    "dvc (>=3.67.1,<4.0.0)",
+    "pyyaml (>=6.0.4,<7.0.0)",
+    "python-dotenv (>=1.2.4,<2.0.0)",
+    # Dependência transitiva (matplotlib, via MLflow): 4.69.0 não publica wheel para Python 3.12
+    "fonttools (<4.69)",
+]
+
+[project.scripts]
+pi-preprocess = "purchase_intention.pipelines.preprocess:main"
+pi-train = "purchase_intention.pipelines.train:main"
+pi-evaluate = "purchase_intention.pipelines.evaluate:main"
+pi-register = "purchase_intention.pipelines.register:main"
+
+[tool.poetry]
+packages = [{ include = "purchase_intention", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.2.0"
+pytest-cov = "^7.1.0"
+ruff = "^0.17.6"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "ANN", "D"]
+# N803/N806: "X" maiúsculo é convenção do scikit-learn para a matriz de features
+ignore = ["D100", "D104", "D203", "D213", "ANN401", "N803", "N806"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
