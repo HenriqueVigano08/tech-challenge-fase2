@@ -1,0 +1,198 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python -m purchase_intention.pipelines.preprocess
+    deps:
+    - path: data/raw/online_shoppers_intention.csv
+      hash: md5
+      md5: cc6ec1db03b4f10f8de52c56ff48b085
+      size: 1072063
+    - path: src/purchase_intention/data
+      hash: md5
+      md5: ab4c0ce1138a747b42f1592f8dc51666.dir
+      size: 3550
+      nfiles: 4
+    - path: src/purchase_intention/pipelines/preprocess.py
+      hash: md5
+      md5: 84aa5585268b338aa7fcc52e76189410
+      size: 1816
+    params:
+      configs/params.yaml:
+        data:
+          raw_path: data/raw/online_shoppers_intention.csv
+          train_path: data/processed/train.csv
+          test_path: data/processed/test.csv
+          target: Revenue
+          test_size: 0.2
+        features:
+          numeric:
+          - Administrative
+          - Administrative_Duration
+          - Informational
+          - Informational_Duration
+          - ProductRelated
+          - ProductRelated_Duration
+          - BounceRates
+          - ExitRates
+          - PageValues
+          - SpecialDay
+          categorical:
+          - Month
+          - OperatingSystems
+          - Browser
+          - Region
+          - TrafficType
+          - VisitorType
+          boolean:
+          - Weekend
+        seed: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: a357302829b4c73c657b3ce0d8b9df6a
+      size: 213776
+    - path: data/processed/train.csv
+      hash: md5
+      md5: cbec065fd3f93a816187fabd865fc38c
+      size: 853283
+  train:
+    cmd: python -m purchase_intention.pipelines.train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: cbec065fd3f93a816187fabd865fc38c
+      size: 853283
+    - path: src/purchase_intention/features
+      hash: md5
+      md5: 8eb6c39163d7690c23fc8a3dc4930adc.dir
+      size: 1488
+      nfiles: 2
+    - path: src/purchase_intention/models
+      hash: md5
+      md5: de5bd42b626cae31c8de0f33b56df963.dir
+      size: 4457
+      nfiles: 3
+    - path: src/purchase_intention/pipelines/train.py
+      hash: md5
+      md5: 7fe2653adfa0b1fdd3a1ac69c168df17
+      size: 3287
+    - path: src/purchase_intention/tracking
+      hash: md5
+      md5: 1073a15864f1ec418449fe386369a2bb.dir
+      size: 4301
+      nfiles: 3
+    params:
+      configs/params.yaml:
+        features:
+          numeric:
+          - Administrative
+          - Administrative_Duration
+          - Informational
+          - Informational_Duration
+          - ProductRelated
+          - ProductRelated_Duration
+          - BounceRates
+          - ExitRates
+          - PageValues
+          - SpecialDay
+          categorical:
+          - Month
+          - OperatingSystems
+          - Browser
+          - Region
+          - TrafficType
+          - VisitorType
+          boolean:
+          - Weekend
+        seed: 42
+        train:
+          cv_folds: 5
+          selection_metric: pr_auc
+          candidates:
+            logistic_regression:
+              C: 1.0
+              class_weight: balanced
+              max_iter: 1000
+            random_forest:
+              n_estimators: 300
+              max_depth: 12
+              min_samples_leaf: 5
+              class_weight: balanced_subsample
+            gradient_boosting:
+              n_estimators: 200
+              learning_rate: 0.05
+              max_depth: 3
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: 599362aace3a80a98c39aed1638dd5ef
+      size: 276637
+    - path: models/selection.json
+      hash: md5
+      md5: 8f1d6e95de7a47f397f83e357b544f65
+      size: 185
+    - path: reports/cv_metrics.json
+      hash: md5
+      md5: 66fe0c3c48c0c71b72dcc5ce132eca66
+      size: 1396
+  evaluate:
+    cmd: python -m purchase_intention.pipelines.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: a357302829b4c73c657b3ce0d8b9df6a
+      size: 213776
+    - path: models/model.joblib
+      hash: md5
+      md5: 599362aace3a80a98c39aed1638dd5ef
+      size: 276637
+    - path: models/selection.json
+      hash: md5
+      md5: 8f1d6e95de7a47f397f83e357b544f65
+      size: 185
+    - path: src/purchase_intention/evaluation
+      hash: md5
+      md5: dbc2d1aac631e730646edbb50303d731.dir
+      size: 1610
+      nfiles: 2
+    - path: src/purchase_intention/pipelines/evaluate.py
+      hash: md5
+      md5: 701dde91fd12737da9013cbd4f3b6a6f
+      size: 1722
+    params:
+      configs/params.yaml:
+        evaluate:
+          decision_threshold: 0.5
+    outs:
+    - path: reports/test_metrics.json
+      hash: md5
+      md5: d4444a70087ba2ddf816f5d6d8b8bc97
+      size: 203
+  register:
+    cmd: python -m purchase_intention.pipelines.register
+    deps:
+    - path: models/selection.json
+      hash: md5
+      md5: 8f1d6e95de7a47f397f83e357b544f65
+      size: 185
+    - path: reports/test_metrics.json
+      hash: md5
+      md5: d4444a70087ba2ddf816f5d6d8b8bc97
+      size: 203
+    - path: src/purchase_intention/pipelines/register.py
+      hash: md5
+      md5: 040e24a15365a15695566db2687436cf
+      size: 1959
+    - path: src/purchase_intention/tracking/registry.py
+      hash: md5
+      md5: 325aea437bf5b0e5c8538cb55dbecdfd
+      size: 2041
+    params:
+      configs/params.yaml:
+        register:
+          min_improvement: 0.0
+    outs:
+    - path: reports/registry.json
+      hash: md5
+      md5: d64b0d7bd9c8b5c8336cd21822bdf1fb
+      size: 43
