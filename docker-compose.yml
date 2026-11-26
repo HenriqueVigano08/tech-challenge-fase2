@@ -1,0 +1,40 @@
+services:
+  # Servidor do MLflow: tracking + Model Registry com backend SQLite persistido em volume
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0
+    command: >
+      mlflow server
+      --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --serve-artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Executa o pipeline DVC de ponta a ponta dentro do container
+  pipeline:
+    build: .
+    env_file: .env
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      # código-fonte vem da imagem; dados, .dvc e saídas vêm do repositório local
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./reports:/app/reports
+      - ./.dvc:/app/.dvc
+      - ./.git:/app/.git:ro
+      - ./dvc.lock:/app/dvc.lock
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+volumes:
+  mlflow-data:
