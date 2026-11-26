@@ -1,0 +1,25 @@
+# Nunca levar para a imagem
+.git/
+.venv/
+.env
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Artefatos locais (o container gera os próprios via dvc repro)
+data/processed/
+models/
+reports/
+mlruns/
+mlartifacts/
+mlflow.db
+.dvc/cache/
+.dvc/tmp/
+
+# Documentação e notebooks não são necessários para executar
+docs/
+notebooks/
+*.md
+!README.md
